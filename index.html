@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Кулинарный детектор лжи | Да/Нет игра о еде</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #2d1810 0%, #5c2e1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', 'Montserrat', system-ui, sans-serif;
+            padding: 20px;
+        }
+
+        .game-container {
+            max-width: 550px;
+            width: 100%;
+            margin: 0 auto;
+        }
+
+        .game-card {
+            background: linear-gradient(145deg, #fffaf0, #fff0e0);
+            border-radius: 60px;
+            box-shadow: 0 30px 50px rgba(0,0,0,0.3), 0 0 0 8px #ffd966, 0 0 0 12px #cc7b2e;
+            overflow: hidden;
+        }
+
+        .game-header {
+            background: linear-gradient(120deg, #cc7b2e, #8b4513);
+            padding: 25px 20px;
+            text-align: center;
+            color: white;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .game-header h1 {
+            font-size: 1.8rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .game-header p {
+            opacity: 0.9;
+            margin-top: 8px;
+            font-size: 0.9rem;
+        }
+
+        .admin-stats {
+            background: #ffb703;
+            padding: 10px 15px;
+            text-align: center;
+            font-weight: bold;
+            color: #1b4332;
+            font-size: 0.9rem;
+            display: none;
+        }
+        .admin-stats.show {
+            display: block;
+        }
+
+        .levels-panel {
+            display: flex;
+            background: #2d1810;
+            padding: 5px;
+        }
+
+        .level-tab {
+            flex: 1;
+            text-align: center;
+            padding: 12px;
+            font-weight: bold;
+            color: #ffd966;
+            background: #4a2512;
+            border-radius: 30px;
+            margin: 3px;
+            cursor: pointer;
+            transition: 0.2s;
+            font-size: 0.9rem;
+        }
+
+        .level-tab.locked {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .level-tab.active {
+            background: #ffd966;
+            color: #2d1810;
+            box-shadow: 0 0 0 2px #8b4513;
+        }
+
+        .level-tab.completed {
+            background: #2d6a4f;
+            color: white;
+        }
+
+        .game-area {
+            padding: 25px;
+        }
+
+        .player-info {
+            background: #ffe8d6;
+            border-radius: 40px;
+            padding: 15px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .player-name {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: #8b4513;
+        }
+
+        .player-stats {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 0.9rem;
+        }
+
+        .winner-banner {
+            background: linear-gradient(135deg, #ffd700, #ffaa00);
+            color: #2d1810;
+            padding: 20px;
+            border-radius: 40px;
+            text-align: center;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .prize-box {
+            background: #2d6a4f;
+            color: white;
+            padding: 20px;
+            border-radius: 40px;
+            text-align: center;
+            margin: 15px 0;
+            border: 3px solid #ffd700;
+        }
+
+        .prize-code {
+            background: white;
+            color: #2d6a4f;
+            padding: 15px;
+            border-radius: 30px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 10px 0;
+            font-family: monospace;
+        }
+
+        .question-area {
+            background: white;
+            border-radius: 40px;
+            padding: 25px;
+            text-align: center;
+            margin-bottom: 20px;
+            border: 2px solid #ffd966;
+            box-shadow: 0 8px 0 #cc7b2e;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #2d1810;
+            line-height: 1.3;
+            margin-bottom: 15px;
+        }
+
+        .question-counter {
+            font-size: 0.9rem;
+            color: #cc7b2e;
+            margin-bottom: 10px;
+        }
+
+        .answer-buttons {
+            display: flex;
+            gap: 20px;
+            justify-content: center;
+            margin-top: 15px;
+        }
+
+        .answer-btn {
+            flex: 1;
+            padding: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .answer-yes {
+            background: #2d6a4f;
+            color: white;
+        }
+
+        .answer-yes:hover { background: #409c72; transform: scale(0.97); }
+        .answer-no:hover { background: #e05a5a; transform: scale(0.97); }
+
+        .answer-no {
+            background: #c93a3a;
+            color: white;
+        }
+
+        .answer-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .feedback-area {
+            background: #f0e0c8;
+            border-radius: 30px;
+            padding: 15px;
+            margin: 20px 0;
+            text-align: center;
+            font-weight: 500;
+            border-left: 8px solid #cc7b2e;
+        }
+
+        .next-btn {
+            width: 100%;
+            background: #cc7b2e;
+            border: none;
+            padding: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .next-btn:disabled {
+            background: #aaa;
+            cursor: not-allowed;
+        }
+
+        .leaderboard {
+            background: #ffe8d6;
+            border-radius: 30px;
+            padding: 15px;
+            margin-top: 20px;
+        }
+
+        .leaderboard h4 {
+            color: #8b4513;
+            margin-bottom: 10px;
+        }
+
+        .leader-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid #ffd966;
+            font-size: 0.9rem;
+        }
+
+        .leader-item.winner {
+            background: #ffd700;
+            margin: -4px -8px;
+            padding: 8px;
+            border-radius: 30px;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .reset-btn, .switch-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 30px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .reset-btn {
+            background: #e63946;
+            color: white;
+        }
+
+        .switch-btn {
+            background: #cc7b2e;
+            color: white;
+        }
+
+        .footer {
+            text-align: center;
+            padding: 15px;
+            background: #fff0e0;
+            font-size: 0.7rem;
+            color: #8b4513;
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-card">
+        <div class="game-header" id="adminTrigger">
+            <h1>
+                <span>🔍</span> Кулинарный детектор лжи <span>🍳</span>
+            </h1>
+            <p>Ответь ДА или НЕТ на вопросы о еде | 3 уровня сложности</p>
+        </div>
+
+        <div id="adminStatsPanel" class="admin-stats">
+            👥 Всего уникальных игроков: <span id="totalPlayersCount">0</span>
+        </div>
+
+        <div class="levels-panel" id="levelsPanel">
+            <div class="level-tab" data-level="0">🍜 Лёгкий</div>
+            <div class="level-tab" data-level="1">🔥 Средний</div>
+            <div class="level-tab" data-level="2">🏆 Сложный</div>
+        </div>
+
+        <div class="game-area" id="gameArea"></div>
+
+        <div class="footer">
+            🏆 ПЕРВЫЙ, КТО ПРОЙДЁТ ВСЕ 3 УРОВНЯ — ПОЛУЧАЕТ ПРОМОКОД НА СКИДКУ 5%! 🏆
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== ВОПРОСЫ ПО УРОВНЯМ ==========
+    const QUESTIONS = {
+        0: [
+            { text: "Помидор — это фрукт?", answer: false, fact: "Ботанически да, но кулинарно — овощ! Ответ: НЕТ." },
+            { text: "Бананы растут на деревьях?", answer: false, fact: "Банан — это трава, а плод — ягода! Ответ: НЕТ." },
+            { text: "Картофель можно есть сырым?", answer: true, fact: "Можно, но невкусно и может вызвать расстройство. Ответ: ДА." },
+            { text: "Мёд — это единственный продукт, который никогда не портится?", answer: true, fact: "Археологи находили мёд в гробницах фараонов — он был съедобен! Ответ: ДА." },
+            { text: "Кока-кола зелёного цвета?", answer: false, fact: "Кока-кола коричневая! Ответ: НЕТ." },
+            { text: "Сыр можно есть, если на нём плесень (не благородная)?", answer: false, fact: "Обычную плесень есть опасно — можно отравиться! Ответ: НЕТ." },
+            { text: "Вода не содержит калорий?", answer: true, fact: "Вода — 0 калорий! Ответ: ДА." },
+            { text: "Пицца была изобретена во Франции?", answer: false, fact: "Пицца родом из Италии! Ответ: НЕТ." },
+            { text: "Лимон кислее, чем апельсин?", answer: true, fact: "Да, в лимоне больше лимонной кислоты. Ответ: ДА." },
+            { text: "Суши — это японское блюдо?", answer: true, fact: "Да! Суши пришли из Японии. Ответ: ДА." }
+        ],
+        1: [
+            { text: "Белый шоколад делают из какао-бобов?", answer: false, fact: "Белый шоколад делают из масла какао, без какао-порошка! Ответ: НЕТ." },
+            { text: "Карпаччо — это блюдо из сырой говядины?", answer: true, fact: "Да! Карпаччо — тонко нарезанная сырая говядина. Ответ: ДА." },
+            { text: "Кешью растёт внутри яблока?", answer: false, fact: "Кешью растёт на дереве, орех в твёрдой скорлупе! Ответ: НЕТ." },
+            { text: "Каперсы — это цветочные бутоны?", answer: true, fact: "Да, каперсы — нераспустившиеся бутоны. Ответ: ДА." },
+            { text: "Гаспачо — это холодный суп?", answer: true, fact: "Да, испанский холодный суп из томатов! Ответ: ДА." },
+            { text: "Чай матча — это растёртые в порошок чайные листья?", answer: true, fact: "Да! Матча — перемолотые чайные листья. Ответ: ДА." },
+            { text: "Трюфели растут под землёй?", answer: true, fact: "Да, трюфели — подземные грибы! Ответ: ДА." },
+            { text: "Красный перец острее зелёного?", answer: true, fact: "Красный перец — созревший, обычно острее. Ответ: ДА." },
+            { text: "Кунжут — это семена травы?", answer: true, fact: "Кунжут — однолетнее травянистое растение. Ответ: ДА." },
+            { text: "Фрукт дуриан не имеет запаха?", answer: false, fact: "Дуриан знаменит резким запахом! Ответ: НЕТ." }
+        ],
+        2: [
+            { text: "Хлеб на закваске полезнее дрожжевого?", answer: true, fact: "Да, закваска улучшает усвоение. Ответ: ДА." },
+            { text: "Тапиока делается из корня маниоки?", answer: true, fact: "Да! Тапиока — крахмал из корня маниоки. Ответ: ДА." },
+            { text: "Картофель фри придумали во Франции?", answer: false, fact: "Считается, что картофель фри придумали в Бельгии. Ответ: НЕТ." },
+            { text: "У устриц есть глаза?", answer: true, fact: "Да! У устриц есть сотни глаз по краям раковины. Ответ: ДА." },
+            { text: "Шафран — это самая дорогая специя в мире?", answer: true, fact: "Да, шафран стоит более 10 000$ за кг! Ответ: ДА." },
+            { text: "Песто делают из базилика, кедровых орехов и сыра?", answer: true, fact: "Да! Классический итальянский песто. Ответ: ДА." },
+            { text: "Кимчи — это китайское блюдо?", answer: false, fact: "Кимчи — корейское квашеное блюдо! Ответ: НЕТ." },
+            { text: "Мускатный орех в больших дозах вызывает галлюцинации?", answer: true, fact: "Да, мускатный орех токсичен в больших дозах. Ответ: ДА." },
+            { text: "Сыр камамбер покрывают белой плесенью?", answer: true, fact: "Да! Это благородная плесень. Ответ: ДА." },
+            { text: "Авокадо — это ягода?", answer: true, fact: "Ботанически авокадо — крупная ягода! Ответ: ДА." }
+        ]
+    };
+
+    const WINNER_PROMOCODE = "ИГРА_В_НПК";
+    const PROMO_VALIDITY = "15.05 - 17.06";
+
+    // Хранилище
+    let players = JSON.parse(localStorage.getItem('foodTruthDetector_players')) || {};
+    let currentPlayerId = localStorage.getItem('foodTruthDetector_currentPlayer') || null;
+    let globalWinner = JSON.parse(localStorage.getItem('foodTruthDetector_winner')) || null;
+
+    let currentLevel = 0;
+    let currentQuestionIndex = 0;
+    let currentQuestionAnswered = false;
+
+    // DOM
+    const gameArea = document.getElementById('gameArea');
+    const levelsPanel = document.getElementById('levelsPanel');
+    const adminTrigger = document.getElementById('adminTrigger');
+    const adminStatsPanel = document.getElementById('adminStatsPanel');
+    const totalPlayersCountSpan = document.getElementById('totalPlayersCount');
+
+    function savePlayers() {
+        localStorage.setItem('foodTruthDetector_players', JSON.stringify(players));
+    }
+
+    function saveWinner() {
+        if (globalWinner) {
+            localStorage.setItem('foodTruthDetector_winner', JSON.stringify(globalWinner));
+        } else {
+            localStorage.removeItem('foodTruthDetector_winner');
+        }
+    }
+
+    function saveCurrentPlayer() {
+        if (currentPlayerId) {
+            localStorage.setItem('foodTruthDetector_currentPlayer', currentPlayerId);
+        }
+    }
+
+    function askFullName() {
+        let firstName = prompt('🍳 ДОБРО ПОЖАЛОВАТЬ В ИГРУ!\n\n«Кулинарный детектор лжи»\n\nВведите ваше ИМЯ:');
+        if (!firstName || firstName.trim() === '') firstName = 'Гость';
+        let lastName = prompt('Введите вашу ФАМИЛИЮ:');
+        if (!lastName || lastName.trim() === '') lastName = 'Игроков';
+        return { firstName, lastName, fullName: `${firstName} ${lastName}` };
+    }
+
+    function createNewPlayer() {
+        const { firstName, lastName, fullName } = askFullName();
+        const newId = 'player_' + Date.now() + '_' + Math.random();
+        const newPlayer = {
+            id: newId,
+            firstName, lastName, fullName,
+            completedLevels: [],
+            currentLevel: 0,
+            levelProgress: { 0: 0, 1: 0, 2: 0 }
+        };
+        players[newId] = newPlayer;
+        currentPlayerId = newId;
+        currentPlayer = newPlayer;
+        savePlayers();
+        saveCurrentPlayer();
+        updateAdminStats();
+        return newPlayer;
+    }
+
+    let currentPlayer = null;
+
+    function initPlayer() {
+        if (globalWinner) {
+            renderGameLocked();
+            updateLevelsUI();
+            return;
+        }
+
+        if (currentPlayerId && players[currentPlayerId]) {
+            currentPlayer = players[currentPlayerId];
+            if (currentPlayer.completedLevels.length === 3 && !globalWinner) {
+                globalWinner = currentPlayer;
+                saveWinner();
+                renderGameLocked();
+                updateLevelsUI();
+                return;
+            }
+            currentLevel = currentPlayer.currentLevel || 0;
+            currentQuestionIndex = currentPlayer.levelProgress[currentLevel] || 0;
+            currentQuestionAnswered = false;
+        } else {
+            currentPlayer = createNewPlayer();
+            currentLevel = 0;
+            currentQuestionIndex = 0;
+            currentQuestionAnswered = false;
+        }
+        renderGame();
+        updateLevelsUI();
+        updateAdminStats();
+    }
+
+    function updateAdminStats() {
+        const totalPlayers = Object.keys(players).length;
+        totalPlayersCountSpan.innerText = totalPlayers;
+    }
+
+    let adminMode = false;
+    adminTrigger.addEventListener('dblclick', () => {
+        adminMode = !adminMode;
+        if (adminMode) {
+            adminStatsPanel.classList.add('show');
+            updateAdminStats();
+        } else {
+            adminStatsPanel.classList.remove('show');
+        }
+    });
+
+    function hasWinner() {
+        return globalWinner !== null;
+    }
+
+    function updateLevelsUI() {
+        const tabs = document.querySelectorAll('.level-tab');
+        tabs.forEach((tab, idx) => {
+            tab.classList.remove('active', 'completed', 'locked');
+            if (currentPlayer && currentPlayer.completedLevels.includes(idx)) {
+                tab.classList.add('completed');
+            }
+            if (idx === currentLevel && !hasWinner() && currentPlayer) {
+                tab.classList.add('active');
+            }
+            if (hasWinner()) {
+                tab.classList.add('locked');
+            }
+        });
+    }
+
+    function switchLevel(level) {
+        if (hasWinner()) return;
+        if (!currentPlayer) return;
+        if (level === currentLevel) return;
+        if (level > 0 && !currentPlayer.completedLevels.includes(level - 1)) {
+            showMessage(`❌ Сначала пройди уровень "${getLevelName(level-1)}"!`);
+            return;
+        }
+        currentLevel = level;
+        currentPlayer.currentLevel = level;
+        currentQuestionIndex = currentPlayer.levelProgress[level] || 0;
+        currentQuestionAnswered = false;
+        savePlayers();
+        renderGame();
+        updateLevelsUI();
+    }
+
+    function getLevelName(level) {
+        return level === 0 ? 'Лёгкий' : (level === 1 ? 'Средний' : 'Сложный');
+    }
+
+    function showMessage(msg, isError = false) {
+        const msgDiv = document.getElementById('dynamicMessage');
+        if (msgDiv) {
+            msgDiv.innerHTML = msg;
+            msgDiv.style.background = isError ? '#ffcccc' : '#ffb703';
+        }
+    }
+
+    function renderVictoryScreen() {
+        gameArea.innerHTML = `
+            <div class="winner-banner">
+                🎉🏆 ВЫ ОДЕРЖАЛИ ПОБЕДУ! 🏆🎉
+            </div>
+            <div class="prize-box">
+                🎁 ПОЛУЧИТЕ ВАШ ПРИЗ! 🎁<br><br>
+                Назовите продавцу промокод:<br>
+                <div class="prize-code">${WINNER_PROMOCODE}</div>
+                и получите <strong>5% скидки</strong> на нашу продукцию<br>
+                (кроме товаров по акции)<br><br>
+                📅 Промокод действует: ${PROMO_VALIDITY}
+            </div>
+            <div class="leaderboard">
+                <h4>🏅 Таблица лидеров</h4>
+                <div id="leaderListVictory"></div>
+                <div class="action-buttons">
+                    <button class="switch-btn" id="switchPlayerVictoryBtn">👤 Сменить игрока</button>
+                </div>
+            </div>
+        `;
+        updateLeaderboardVictory();
+        document.getElementById('switchPlayerVictoryBtn')?.addEventListener('click', () => {
+            if (confirm('Сменить игрока? Текущий прогресс сохранится, но игра уже завершена.')) {
+                createNewPlayer();
+                location.reload();
+            }
+        });
+    }
+
+    function updateLeaderboardVictory() {
+        const leaderList = document.getElementById('leaderListVictory');
+        if (!leaderList) return;
+        const playersArray = Object.values(players);
+        playersArray.sort((a,b) => b.completedLevels.length - a.completedLevels.length);
+        leaderList.innerHTML = '';
+        playersArray.slice(0, 20).forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'leader-item';
+            if (globalWinner && globalWinner.id === p.id) div.classList.add('winner');
+            div.innerHTML = `<span>${idx+1}. ${p.fullName}</span><span>🏆 ${p.completedLevels.length}/3 уровней</span>`;
+            leaderList.appendChild(div);
+        });
+    }
+
+    function renderGameLocked() {
+        if (globalWinner && globalWinner.id === currentPlayer?.id) {
+            renderVictoryScreen();
+            return;
+        }
+        const winnerName = globalWinner ? globalWinner.fullName : 'неизвестный';
+        gameArea.innerHTML = `
+            <div class="winner-banner">
+                🏆🏆🏆 ИГРА ЗАВЕРШЕНА! 🏆🏆🏆<br><br>
+                Победитель: <strong>${winnerName}</strong><br><br>
+                Он(а) первый(ая) прошёл(ла) все три уровня!<br>
+                🎁 ПРИЗ УЖЕ ПОЛУЧЕН! 🎁
+            </div>
+            <div class="leaderboard">
+                <h4>🏅 Таблица лидеров (все игроки)</h4>
+                <div id="leaderListLocked"></div>
+                <div class="action-buttons">
+                    <button class="switch-btn" id="switchPlayerLockedBtn">👤 Сменить игрока</button>
+                </div>
+            </div>
+        `;
+        updateLeaderboardLocked();
+        document.getElementById('switchPlayerLockedBtn')?.addEventListener('click', () => {
+            if (confirm('Сменить игрока? Текущий прогресс сохранится, но игра уже завершена.')) {
+                createNewPlayer();
+                location.reload();
+            }
+        });
+    }
+
+    function updateLeaderboardLocked() {
+        const leaderList = document.getElementById('leaderListLocked');
+        if (!leaderList) return;
+        const playersArray = Object.values(players);
+        playersArray.sort((a,b) => b.completedLevels.length - a.completedLevels.length);
+        leaderList.innerHTML = '';
+        playersArray.slice(0, 20).forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'leader-item';
+            if (globalWinner && globalWinner.id === p.id) div.classList.add('winner');
+            div.innerHTML = `<span>${idx+1}. ${p.fullName}</span><span>🏆 ${p.completedLevels.length}/3 уровней</span>`;
+            leaderList.appendChild(div);
+        });
+    }
+
+    function renderGame() {
+        if (hasWinner()) {
+            renderGameLocked();
+            updateLevelsUI();
+            return;
+        }
+
+        const questions = QUESTIONS[currentLevel];
+        const totalQuestions = questions.length;
+        const currentQ = questions[currentQuestionIndex];
+        const isLevelCompleted = currentPlayer.levelProgress[currentLevel] >= totalQuestions;
+
+        // Если уровень только что пройден
+        if (isLevelCompleted && !currentPlayer.completedLevels.includes(currentLevel)) {
+            currentPlayer.completedLevels.push(currentLevel);
+            savePlayers();
+            updateLevelsUI();
+            
+            if (currentLevel === 2) {
+                globalWinner = currentPlayer;
+                saveWinner();
+                renderGameLocked();
+                updateLevelsUI();
+                return;
+            } else {
+                currentLevel++;
+                currentPlayer.currentLevel = currentLevel;
+                currentQuestionIndex = 0;
+                currentPlayer.levelProgress[currentLevel] = 0;
+                currentQuestionAnswered = false;
+                savePlayers();
+                renderGame();
+                updateLevelsUI();
+                return;
+            }
+        }
+
+        gameArea.innerHTML = `
+            <div class="player-info">
+                <div class="player-name">👤 ${currentPlayer.fullName}</div>
+                <div class="player-stats">
+                    <span>📊 Уровень: ${getLevelName(currentLevel)}</span>
+                    <span>📋 Вопрос: ${currentQuestionIndex+1}/${totalQuestions}</span>
+                    <span>🏆 Пройдено уровней: ${currentPlayer.completedLevels.length}/3</span>
+                </div>
+            </div>
+            <div class="question-area">
+                <div class="question-counter">Вопрос №${currentQuestionIndex+1}</div>
+                <div class="question-text">${currentQ.text}</div>
+                <div class="answer-buttons">
+                    <button class="answer-btn answer-yes" id="answerYes">✅ ДА</button>
+                    <button class="answer-btn answer-no" id="answerNo">❌ НЕТ</button>
+                </div>
+            </div>
+            <div id="dynamicMessage" class="feedback-area">🤔 Как думаешь? Нажми ДА или НЕТ</div>
+            <button class="next-btn" id="nextBtn" disabled>➡️ Следующий вопрос</button>
+            <div class="leaderboard">
+                <h4>🏅 Таблица лидеров</h4>
+                <div id="leaderList"></div>
+                <div class="action-buttons">
+                    <button class="reset-btn" id="resetProgressBtn">🔄 Сбросить мой прогресс</button>
+                    <button class="switch-btn" id="switchPlayerBtn">👤 Сменить игрока</button>
+                </div>
+            </div>
+        `;
+
+        updateLeaderboard();
+
+        document.getElementById('answerYes')?.addEventListener('click', () => checkAnswer(true));
+        document.getElementById('answerNo')?.addEventListener('click', () => checkAnswer(false));
+        document.getElementById('nextBtn')?.addEventListener('click', nextQuestion);
+        document.getElementById('resetProgressBtn')?.addEventListener('click', resetMyProgress);
+        document.getElementById('switchPlayerBtn')?.addEventListener('click', switchPlayer);
+    }
+
+    function checkAnswer(userAnswer) {
+        if (currentQuestionAnswered) return;
+        
+        const questions = QUESTIONS[currentLevel];
+        const currentQ = questions[currentQuestionIndex];
+        const isCorrect = (userAnswer === currentQ.answer);
+        const feedbackDiv = document.getElementById('dynamicMessage');
+        const answerBtns = document.querySelectorAll('.answer-btn');
+        
+        if (isCorrect) {
+            feedbackDiv.innerHTML = `✅ ПРАВИЛЬНО! ${currentQ.fact}<br>🎉 +1 очко к прогрессу!`;
+            currentPlayer.levelProgress[currentLevel] = (currentPlayer.levelProgress[currentLevel] || 0) + 1;
+            savePlayers();
+            currentQuestionAnswered = true;
+            document.getElementById('nextBtn').disabled = false;
+        } else {
+            feedbackDiv.innerHTML = `❌ НЕПРАВИЛЬНО! ${currentQ.fact}<br>💡 Попробуй запомнить этот факт!`;
+            currentQuestionAnswered = true;
+            document.getElementById('nextBtn').disabled = false;
+        }
+        answerBtns.forEach(btn => btn.disabled = true);
+    }
+
+    function nextQuestion() {
+        if (!currentQuestionAnswered) return;
+        
+        const questions = QUESTIONS[currentLevel];
+        if (currentQuestionIndex + 1 < questions.length) {
+            currentQuestionIndex++;
+            currentQuestionAnswered = false;
+            renderGame();
+        } else {
+            // Уровень пройден — сохраняем прогресс и перерисовываем
+            currentPlayer.levelProgress[currentLevel] = questions.length;
+            savePlayers();
+            renderGame();
+        }
+    }
+
+    function updateLeaderboard() {
+        const leaderList = document.getElementById('leaderList');
+        if (!leaderList) return;
+        const playersArray = Object.values(players);
+        playersArray.sort((a,b) => b.completedLevels.length - a.completedLevels.length);
+        leaderList.innerHTML = '';
+        playersArray.slice(0, 20).forEach((p, idx) => {
+            const div = document.createElement('div');
+            div.className = 'leader-item';
+            div.innerHTML = `<span>${idx+1}. ${p.fullName}</span><span>🏆 ${p.completedLevels.length}/3 уровней</span>`;
+            leaderList.appendChild(div);
+        });
+    }
+
+    function resetMyProgress() {
+        if (confirm('❓ Сбросить весь свой прогресс? Все пройденные уровни обнулятся!')) {
+            currentPlayer.completedLevels = [];
+            currentPlayer.currentLevel = 0;
+            currentPlayer.levelProgress = { 0: 0, 1: 0, 2: 0 };
+            currentLevel = 0;
+            currentQuestionIndex = 0;
+            currentQuestionAnswered = false;
+            savePlayers();
+            renderGame();
+            updateLevelsUI();
+        }
+    }
+
+    function switchPlayer() {
+        if (confirm('Сменить игрока? Текущий прогресс сохранится, вы сможете вернуться к нему позже.')) {
+            createNewPlayer();
+            location.reload();
+        }
+    }
+
+    // Навешиваем переключение уровней
+    document.querySelectorAll('.level-tab').forEach(tab => {
+        tab.addEventListener('click', (e) => {
+            const level = parseInt(tab.dataset.level);
+            if (!isNaN(level)) switchLevel(level);
+        });
+    });
+
+    // СТАРТ
+    initPlayer();
+</script>
+</body>
+</html>
